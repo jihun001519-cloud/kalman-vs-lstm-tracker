@@ -33,15 +33,17 @@ def cv_matrices(dt, q):
     q : 가속도 잡음 세기 [m²/s³]. '표적이 예측과 달리 얼마나 가속할 수 있나'를 나타낸다.
         작으면 직진에 강하지만 선회에 늦게 반응하고, 크면 빠르게 반응하지만 출렁인다.
     Q 는 dt 동안 가속도가 백색잡음이라고 가정하고 적분해서 얻은 표준 형태다(3강 적분).
+    x = F @ x + w
+    w: dt 동안 생긴 가속 때문에 실제로 더해진 오차
     """
     F = np.array([[1, 0, dt, 0],
                   [0, 1, 0, dt],
                   [0, 0, 1, 0],
                   [0, 0, 0, 1]], dtype=float)
 
-    q11 = dt ** 3 / 3.0
-    q12 = dt ** 2 / 2.0
-    q22 = dt
+    q11 = dt ** 3 / 3.0 # 위치 분산     
+    q12 = dt ** 2 / 2.0 # 위치-속도 공분산
+    q22 = dt    # 속도 분산
     Q = q * np.array([[q11, 0, q12, 0],
                       [0, q11, 0, q12],
                       [q12, 0, q22, 0],
@@ -68,8 +70,8 @@ class KalmanFilterCV:
 
     def __init__(self, dt, q, sigma, gate=False, max_misses=3):
         self.F, self.Q = cv_matrices(dt, q)
-        self.H = H_POS
-        self.R = (sigma ** 2) * np.eye(2)
+        self.H = H_POS      # 측정 행렬
+        self.R = (sigma ** 2) * np.eye(2)      # 측정 잡음 공분산
         self.gate = gate
         self.max_misses = max_misses
         self.misses = 0
@@ -77,9 +79,9 @@ class KalmanFilterCV:
         self.P = None
 
     def initialize(self, z0):
-        self.x = np.array([z0[0], z0[1], 0.0, 0.0])
+        self.x = np.array([z0[0], z0[1], 0.0, 0.0])     # 위치는 첫 측정값, 속도는 0으로 시작
         self.P = np.diag([INITIAL_POS_VAR, INITIAL_POS_VAR,
-                          INITIAL_VEL_VAR, INITIAL_VEL_VAR])
+                          INITIAL_VEL_VAR, INITIAL_VEL_VAR])    # 처음엔 아주 불확실하다고 가정
 
     def predict(self):
         self.x = self.F @ self.x
