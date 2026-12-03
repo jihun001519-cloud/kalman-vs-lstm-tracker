@@ -42,11 +42,17 @@ class Segment:
 def dynamics(state, omega, accel):
     """상태 s 에서의 시간미분 ds/dt 를 반환한다."""
     x, y, vx, vy = state
-    speed = max(np.hypot(vx, vy), MIN_SPEED)
+    speed = max(np.hypot(vx, vy), MIN_SPEED)    # 속력 정의
     ax = -omega * vy + accel * vx / speed
     ay = omega * vx + accel * vy / speed
-    return np.array([vx, vy, ax, ay])
+    return np.array([vx, vy, ax, ay])       # 위치 변화율(속도), 속도 변화율(가속도)를 반환
 
+
+'''
+오일러 vs RK4: "미분값으로 다음 상태 구하기"
+오일러법: 다음 상태 = 지금 상태 + dt * (지금 기울기) -> 한방향으로만 쭉 간다는 가정하에 진행됨
+RK4: 다음 상태 = 지금 상태 + dt/6 * (k1 + 2k2 + 2k3 + k4) -> 구간 내의 4번의 기울기를 평균냄
+'''
 
 def euler_step(state, dt, omega, accel):
     """오일러법 1 스텝: s(t+dt) = s(t) + dt * f(s)"""
