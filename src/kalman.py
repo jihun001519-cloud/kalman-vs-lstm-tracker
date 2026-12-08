@@ -92,6 +92,14 @@ class KalmanFilterCV:
         innovation = z - self.H @ self.x
         S = self.H @ self.P @ self.H.T + self.R
 
+        # [게이팅]
+        # 표적이 꺾는 경우, 칼만은 직진이라 예상하기 때문에 결과가 뒤처져서 d2가 커지게 됨
+        # 이때 이상치라 판단하고 버리게 되는데, 그러면 보정을 못 해서 더 뒤처짐
+        # 그 결과 다음 측정도 더 멀어 보여서 또 버려지게 됨 → 발산
+        # → 안전장치: max_misses번 연속으로 버리면, 이상치가 아니라 필터가 표적을 놓친 것으로 보고 측정을 강제로 받아들임
+        # max_misses 실험 (maneuver, 이상치 5%, 30회): 1 → 4.67±0.69, 3 → 4.24±0.87, 5 → 4.22±1.07, 10 → 4.45±1.52, 30 → 6.50±7.11 m
+        #   (안전장치 없음 121.93 m, 게이팅 없음 6.97 m)
+        #   → 3 선택: 5와 평균은 같지만 편차가 작음. 너무 작으면 연속 이상치를 못 거르고, 너무 크면 선회 중 표적을 놓쳐 발산에 가까워짐
         if self.gate:
             d2 = innovation @ np.linalg.solve(S, innovation)
             can_reject = self.max_misses is None or self.misses < self.max_misses
