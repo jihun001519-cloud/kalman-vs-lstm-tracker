@@ -1,0 +1,6 @@
+scenario,Measurement_mean,Kalman_mean,IMM_mean,LSTM_mean,Measurement_std,Kalman_std,IMM_std,LSTM_std
+straight,7.079,1.988,1.892,4.077,0.180,0.136,0.155,0.107
+turn,7.069,3.369,2.515,3.960,0.139,0.211,0.185,0.139
+maneuver,6.972,7.705,3.024,4.477,0.173,0.218,0.164,0.197
+maneuver+dropout,7.072,46.721,38.202,45.139,0.176,0.855,2.685,5.999
+maneuver+outliers,17.309,9.121,7.270,6.474,1.921,0.576,0.807,0.416
