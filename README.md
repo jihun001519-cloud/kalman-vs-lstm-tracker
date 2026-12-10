@@ -45,17 +45,29 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 ```
 
-아래 순서대로 실행하면 모든 실험과 그래프를 재현할 수 있습니다. (`python`은 `.venv\Scripts\python` 기준이며, 랜덤 시드를 고정해 두어 다시 돌려도 같은 결과가 나옵니다.)
+아래 명령어를 프로젝트 루트 폴더에서 순서대로 그대로 실행하면 모든 실험과 그래프를 재현할 수 있습니다. 랜덤 시드를 고정해 두어 다시 돌려도 같은 결과가 나옵니다.
+
+```bash
+.venv\Scripts\python src/check_step1.py
+.venv\Scripts\python src/check_step2.py
+.venv\Scripts\python src/check_step3.py
+.venv\Scripts\python src/train_lstm.py
+.venv\Scripts\python src/experiment.py
+.venv\Scripts\python src/lstm_datasize.py
+.venv\Scripts\python src/visualize.py
+.venv\Scripts\python src/visualize.py --dropout
+```
 
 | 순서 | 명령 | 하는 일 | 소요 시간 |
 |---|---|---|---|
-| 1 | `python src/check_step1.py` | 궤적 생성(RK4)·가상 센서 동작 확인, 적분 오차 비교 | 수 초 |
-| 2 | `python src/check_step2.py` | 기본 칼만 필터, 공정 잡음 q 상충 관계, 게이팅 실험 | 약 20초 |
-| 3 | `python src/check_step3.py` | IMM vs 칼만 비교, 모드 확률 변화, p_stay 영향 | 약 1분 |
-| 4 | `python src/train_lstm.py` | LSTM 학습 → `data/lstm_model.pt` (학습된 가중치가 포함되어 있어 생략 가능) | 약 15분 |
-| 5 | `python src/experiment.py` | 시나리오별 최종 비교 및 승패 지도 생성 (`results/summary.csv`) | 약 3분 |
-| 6 | `python src/lstm_datasize.py` | 학습 데이터 양에 따른 LSTM 성능 변화 측정 | 약 30분 |
-| 7 | `python src/visualize.py [--dropout]` | 발표용 추적 애니메이션 GIF 생성 | 약 1분 |
+| 1 | `.venv\Scripts\python src/check_step1.py` | 궤적 생성(RK4)·가상 센서 동작 확인, 적분 오차 비교 | 수 초 |
+| 2 | `.venv\Scripts\python src/check_step2.py` | 기본 칼만 필터, 공정 잡음 q 상충 관계, 게이팅 실험 | 약 20초 |
+| 3 | `.venv\Scripts\python src/check_step3.py` | IMM vs 칼만 비교, 모드 확률 변화, p_stay 영향 | 약 1분 |
+| 4 | `.venv\Scripts\python src/train_lstm.py` | LSTM 학습 → `data/lstm_model.pt` (학습된 가중치가 포함되어 있어 생략 가능) | 약 15분 |
+| 5 | `.venv\Scripts\python src/experiment.py` | 시나리오별 최종 비교 및 승패 지도 생성 (`results/summary.csv`) | 약 3분 |
+| 6 | `.venv\Scripts\python src/lstm_datasize.py` | 학습 데이터 양에 따른 LSTM 성능 변화 측정 | 약 30분 |
+| 7 | `.venv\Scripts\python src/visualize.py` | 발표용 추적 애니메이션 GIF 생성 (`results/demo_maneuver.gif`) | 약 1분 |
+| 8 | `.venv\Scripts\python src/visualize.py --dropout` | 측정 끊김 구간이 있는 애니메이션 (`results/demo_maneuver_dropout.gif`) | 약 1분 |
 
 ## 파일 구성
 
@@ -70,6 +82,9 @@ python -m venv .venv
 | `src/visualize.py` | 추적 과정 애니메이션 시각화 |
 | `data/` | 대표 시나리오 CSV, 학습 완료된 LSTM 모델(`lstm_model.pt`) |
 | `results/` | 실험 결과 그래프·표·GIF 파일 |
+| `slides/발표자료.pdf` | 발표 슬라이드 (14쪽) |
+| `video/발표영상.mp4`, `video/script.txt` | 발표 영상(약 5분 40초, 실행 데모 포함)과 발표 대본 |
+| `TP계획서_2021102293_박지훈.pdf` | 프로젝트 계획서 |
 
 ## 결과 요약
 
@@ -123,7 +138,7 @@ python -m venv .venv
 
 - **전반적인 정확도는 IMM이 가장 뛰어납니다.** 운동 모델 가정이 유효한 환경에서는 별도의 학습 데이터 없이도 가장 낮은 오차를 보였습니다. 단일 칼만 필터는 공정 잡음(`q`) 설정에 따라 직진이나 기동 중 한쪽에만 유리하지만, IMM은 두 모델을 확률적으로 전환해 이 딜레마를 해결했습니다.
 - **비정상 잡음(이상치)에는 LSTM이 가장 강했습니다.** 가우시안 잡음 가정이 깨지는 이상치 5% 시나리오에서는 칼만과 IMM의 오차가 크게 뛴 반면, LSTM은 튀는 측정값을 무시하는 패턴을 데이터로부터 학습해 가장 좋은 성능을 냈습니다.
-- **LSTM은 데이터 요구량이 크고 미학습 환경에 취약합니다.** 단일 칼만 필터 수준을 따라잡으려면 약 6.7시간 분량(궤적 400개)의 학습 데이터가 필요했고, 학습 범위를 벗어난 큰 잡음(σ=20 m) 환경에서는 세 추적기 중 성능이 가장 떨어졌습니다.
+- **LSTM은 데이터 요구량이 크고 미학습 환경에 취약합니다.** 단일 칼만 필터 수준을 따라잡으려면 약 6.7시간 분량(궤적 400개)의 학습 데이터가 필요했고, 학습 범위를 벗어난 큰 잡음(σ=20 m) 환경에서는 모든 조건에서 IMM보다 2–4 m 나빴습니다.
 
 ## 한계와 개선 방향
 
@@ -140,6 +155,7 @@ python -m venv .venv
 | Claude | 코드 초안 작성 (`src/` 전체), 실험 파라미터 초기 설정 | 모든 코드를 로컬에서 직접 실행해 결과 재현, 이론값과 비교 (RK4 4차 정확도, 측정 RMSE 이론값 σ√2 ≈ 7.07 m) |
 | Claude | 칼만 필터·IMM·LSTM 원리와 코드 설명 | Q 행렬 적분 유도를 직접 따라가 확인, 각 파일을 분석하고 이해한 내용을 주석으로 보강 (커밋 이력 참고) |
 | Claude | 실험 결과 해석, LSTM 학습 개선 | 개선 전후(v1/v2) 결과를 직접 실행해 비교, 결과 수치를 `summary.csv`와 대조 |
+| Claude | 계획서 양식 작성, 발표 슬라이드 구성·디자인, 발표 대본 초안, 데모·발표 영상 편집(구간 배속, 길이 조정) | 슬라이드·대본의 수치를 `summary.csv`와 README 결과표와 대조, 대본을 직접 읽어 보며 부족한 설명(문제 정의, 필터 원리, 게이팅·측정 끊김)을 찾아 보강 요청, 완성 영상의 음성·화면 싱크 확인 |
 
 **직접 수행한 작업**
 - 주제 방향 결정: 특정 산업에 한정되지 않는 추적 문제 선택, 고전 필터 vs 딥러닝 비교 구도 결정
@@ -148,6 +164,7 @@ python -m venv .venv
 - 게이팅 안전장치의 발산 원리 분석 및 `max_misses` 파라미터 실험(1~30)으로 값 결정
 - IMM `p_stay` 민감도 결과를 검토하고 과적합을 고려해 값 결정
 - LSTM 개선 전 결과 보관 및 개선 전후 비교, 데이터 양 실험 추가 여부 결정
+- 실행 데모 화면 녹화, 발표 녹음·녹화 (대본은 참고만 하고 실제 발표는 직접 정리한 표현으로 진행)
 - Git 기능별 커밋 관리
 
 ## 참고 문헌
@@ -156,3 +173,4 @@ python -m venv .venv
 - H. A. P. Blom and Y. Bar-Shalom, "The Interacting Multiple Model Algorithm for Systems with Markovian Switching Coefficients," *IEEE Transactions on Automatic Control*, 1988.
 - S. Hochreiter and J. Schmidhuber, "Long Short-Term Memory," *Neural Computation*, 1997.
 - Y. Bar-Shalom, X. R. Li, T. Kirubarajan, *Estimation with Applications to Tracking and Navigation*, Wiley, 2001.
+- 발표 슬라이드 디자인 참고: getdesign.md에 공개된 DESIGN.md (색상·여백·라운드 스타일만 참고, 로고·브랜드 요소는 사용하지 않음)
